@@ -1,47 +1,61 @@
 # Tactical Duck Hunt: Modern Warfare
 
-Sebuah imajinasi ulang taktis dengan kesetiaan tinggi dari game klasik arcade Duck Hunt. Dibuat menggunakan React dan HTML5 Canvas, versi ini menampilkan HUD (Heads-Up Display) bergaya militer yang elegan, sistem cuaca dinamis, dan gameplay berbasis presisi yang intens.
+Game tembak-tembakan bebek klasik yang dikemas ulang dengan tema militer modern yang keren. Game ini menggunakan teknologi web terbaru untuk memberikan pengalaman bermain yang mulus dan responsif.
 
-![Pratinjau Game](https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&q=80&w=1000)
+## 🚀 Fitur Unggulan
 
-## 🎯 Ikhtisar Permainan
+- **Tampilan Taktis (HUD)**: Info skor, combo, dan nyawa tampil dengan gaya militer modern.
+- **Cuaca Dinamis**: Ada efek hujan dan petir yang bikin suasana makin seru.
+- **Berbagai Jenis Bebek**: Mulai dari bebek biasa, bebek cepat, sampai drone rahasia yang sulit ditembak.
+- **Isi Ulang Cepat**: Tekan tombol 'R' untuk isi peluru secara instan tanpa menunggu lama.
+- **Sistem Level**: Semakin tinggi level Anda, bebek akan terbang semakin cepat!
+- **Fitur Pause & Restart**: Bisa berhenti sejenak atau mengulang permainan kapan saja.
 
-Dalam **Tactical Duck Hunt**, Anda berperan sebagai penembak jitu elit yang bertugas mempertahankan wilayah udara dari kawanan bebek yang telah ditandai sebagai target operasional. Alami "HUD Taktis Modern" yang menyediakan data waktu nyata mengenai skor, rangkaian kombo, dan status persenjataan Anda.
+## 🎮 Cara Bermain
 
-### 🌟 Fitur Utama
-
-- **HUD Canggih**: Tampilan data taktis real-time yang mencakup skor, pengganda kombo, dan *Damage Threshold* (Ambang Kerusakan).
-- **Lingkungan Dinamis**: Alami perubahan cuaca seperti hujan fungsional dan kilatan petir yang mempengaruhi visibilitas medan tempur.
-- **Keragaman Target**: 
-  - 🦆 **Mallard (Standar)**: Target umum untuk latihan awal.
-  - 💠 **Teal (Cepat)**: Kecepatan tinggi, membutuhkan presisi ekstra.
-  - 🏆 **Golden (Elite)**: Target langka dengan nilai poin sangat tinggi.
-  - 🛸 **Recon Drone (Rahasia)**: Target teknologi rahasia yang muncul sangat jarang.
-- **Sistem Senjata**: Bidikan presisi dengan fitur isi ulang cepat (tombol R) untuk memastikan tidak ada celah dalam serangan.
-- **Latar Belakang Paralaks**: Lapisan visual mendalam dengan pegunungan, pepohonan, dan efek daratan yang bergerak sesuai perspektif.
-- **Optimasi Performa**: Logika permainan yang tidak bergantung pada frame (frame-independent) untuk memastikan gameplay 60FPS yang mulus di berbagai ukuran layar.
-- **Jeda & Mulai Ulang**: Kontrol misi penuh dengan kemampuan untuk menjeda (*pause*) atau memulai ulang (*restart*) operasi kapan saja.
-
-## ⌨️ Kontrol Operasional
-
-| Aksi | Kontrol |
+| Fungsi | Tombol / Aksi |
 | :--- | :--- |
-| **Membidik** | Pergerakan Mouse |
-| **Menembak** | Klik Kiri / Spasi |
-| **Isi Ulang (Reload)** | Tombol R |
-| **Jeda (Pause)** | Tombol ESC / P |
-| **Mulai Ulang (Restart)** | Tombol HUD / Menu Jeda |
+| **Membidik** | Gerakkan Mouse |
+| **Menembak** | Klik Kiri atau Spasi |
+| **Isi Peluru** | Tombol **R** |
+| **Jeda (Pause)** | Tombol **ESC** atau **P** |
+| **Mulai Ulang** | Gunakan tombol **Restart** di menu pause |
 
-## 🛠️ Detail Teknis
+## 🛠️ Cara Instalasi (Untuk Developer)
 
-- **Framework**: React 18+
-- **Rendering**: HTML5 Canvas API
-- **Styling**: Tailwind CSS
-- **Animasi**: Fisika independen-frame dengan normalisasi delta-time.
+Ikuti langkah-langkah di bawah ini untuk menjalankan game ini di komputer Anda sendiri:
+
+### 1. Prasyarat
+Pastikan Anda sudah menginstal:
+- [Node.js](https://nodejs.org/) (Versi terbaru sangat disarankan)
+- [npm](https://www.npmjs.com/) (Biasanya sudah ikut saat instal Node.js)
+
+### 2. Langkah-langkah
+1.  **Download Source Code**: Masukkan file game ini ke dalam satu folder.
+2.  **Buka Terminal / Command Prompt**: Masuk ke folder game tersebut.
+3.  **Instal Library**: Jalankan perintah berikut untuk menginstal semua kebutuhan game:
+    ```bash
+    npm install
+    ```
+4.  **Jalankan Game**: Setelah selesai instal, jalankan perintah ini:
+    ```bash
+    npm run dev
+    ```
+5.  **Buka di Browser**: Buka browser Anda (Chrome/Edge/Firefox) dan akses alamat:
+    ```
+    http://localhost:3000
+    ```
+
+## 💻 Teknologi yang Digunakan
+
+- **React**: Untuk struktur tampilan aplikasi.
+- **HTML5 Canvas**: Untuk sistem grafis dan animasi game.
+- **Tailwind CSS**: Untuk desain antarmuka yang modern.
+- **Vite**: Sebagai alat pengembangan (build tool) agar game berjalan cepat.
 
 ## 📜 Lisensi
 
-Proyek ini dilisensikan di bawah Lisensi MIT - lihat berkas [LICENSE](LICENSE) untuk detail lebih lanjut.
+Game ini menggunakan lisensi **MIT**. Anda bebas menggunakan, memodifikasi, dan membagikan game ini secara gratis.
 
 ---
-*Status operasional: HIJAU. Semoga berhasil, Hunter.*
+*Status: Siap Tempur. Selamat berburu!* 🦆🔫
