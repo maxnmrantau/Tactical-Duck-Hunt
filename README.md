@@ -1,3 +1,5 @@
+<img width="1474" height="904" alt="{DDA96D6F-0853-425F-A9C0-3B6ECA381C49}" src="https://github.com/user-attachments/assets/b7e216d7-ed5c-4d3e-971d-0deeef060cff" />
+
 # Tactical Duck Hunt: Modern Warfare
 
 Game tembak-tembakan bebek klasik yang dikemas ulang dengan tema militer modern yang keren. Game ini menggunakan teknologi web terbaru untuk memberikan pengalaman bermain yang mulus dan responsif.
