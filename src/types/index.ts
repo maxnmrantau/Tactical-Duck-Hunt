@@ -26,6 +26,7 @@ export interface Duck {
   frame: number;
   direction: 1 | -1;
   points: number;
+  scale: number;
 }
 
 export interface Particle {

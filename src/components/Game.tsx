@@ -60,32 +60,38 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
   const spawnDuck = useCallback(() => {
     const currentStats = statsRef.current;
     const dims = dimensionsRef.current;
+    
+    // Scale factor for mobile/small screens
+    // Base reference width is around 1400px
+    const scale = Math.max(0.7, Math.min(1.3, dims.width / 1400));
+    
     const typeProb = Math.random();
     let type = DuckType.MALLARD;
-    
     if (typeProb > 0.98) type = DuckType.DRONE;
     else if (typeProb > 0.95) type = DuckType.GOLDEN;
     else if (typeProb > 0.8) type = DuckType.TEAL;
-
+    
     const config = DUCK_CONFIG[type];
     const isFromLeft = Math.random() > 0.5;
     
-    // Spawn just slightly off-screen to avoid the "invisible miss" bug
-    const x = isFromLeft ? -150 : dims.width + 150;
-    const y = 150 + Math.random() * (dims.height * 0.45);
+    // Adjusted spawn positions based on scale
+    const spawnPadding = 100 * scale;
+    const x = isFromLeft ? -spawnPadding : dims.width + spawnPadding;
+    const y = 100 + Math.random() * (dims.height * 0.5);
     
     const levelBonus = (currentStats.level - 1) * 0.3;
     const baseSpeed = config.speedRange[0] + Math.random() * (config.speedRange[1] - config.speedRange[0]);
-    const speed = baseSpeed + levelBonus;
+    // Speed is also scaled so ducks don't cross small screens too fast
+    const speed = (baseSpeed + levelBonus) * scale;
 
     const newDuck: Duck = {
       id: Math.random().toString(36),
       x,
       y,
-      width: config.width,
-      height: config.height,
+      width: config.width * scale,
+      height: config.height * scale,
       velocityX: isFromLeft ? speed : -speed,
-      velocityY: (Math.random() - 0.5) * 3,
+      velocityY: (Math.random() - 0.5) * 3 * scale,
       type,
       isHit: false,
       isEscaped: false,
@@ -93,6 +99,7 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
       frame: 0,
       direction: isFromLeft ? 1 : -1,
       points: config.points,
+      scale,
     };
 
     ducksRef.current.push(newDuck);
@@ -310,19 +317,19 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
     // Update Ducks
     ducksRef.current = ducksRef.current.filter(duck => {
       if (duck.isHit) {
-        duck.velocityY += GRAVITY * dt;
+        duck.velocityY += GRAVITY * dt * duck.scale;
         duck.y += duck.velocityY * dt;
         // Hit ducks that fall below screen are simply removed without counting as missed
-        if (duck.y > dimensionsRef.current.height + 100) return false;
+        if (duck.y > dimensionsRef.current.height + 100 * duck.scale) return false;
       } else {
         duck.x += duck.velocityX * dt;
         duck.y += duck.velocityY * dt;
         duck.frame += 0.1 * dt;
 
-        if (Math.random() < 0.02 * dt) duck.velocityY = (Math.random() - 0.5) * 4;
+        if (Math.random() < 0.02 * dt) duck.velocityY = (Math.random() - 0.5) * 4 * duck.scale;
 
         // Keep flying ducks within vertical play area
-        const topBound = 100;
+        const topBound = 100 * duck.scale;
         const bottomBound = dimensionsRef.current.height * 0.75;
         
         if (duck.y < topBound) {
@@ -419,42 +426,43 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
     // Draw Ducks
     ducksRef.current.forEach(duck => {
       ctx.save();
+      const s = duck.scale;
       ctx.translate(duck.x + duck.width / 2, duck.y + duck.height / 2);
       if (duck.direction === -1) ctx.scale(-1, 1);
       
       if (duck.isHit) {
         ctx.rotate(duck.frame * 0.2); 
-        ctx.translate(0, Math.sin(duck.frame * 5) * 5); 
+        ctx.translate(0, Math.sin(duck.frame * 5) * 5 * s); 
       }
       
       const wingCycle = Math.sin(duck.frame * 3);
       const wingAngle = wingCycle * 0.8;
-      const headBob = Math.sin(duck.frame * 2) * 4;
+      const headBob = Math.sin(duck.frame * 2) * 4 * s;
       
       // --- DRONE VISUAL ---
       if (duck.type === DuckType.DRONE) {
         ctx.fillStyle = '#333';
         ctx.beginPath();
-        ctx.roundRect(-40, -10, 80, 20, 5);
+        ctx.roundRect(-40 * s, -10 * s, 80 * s, 20 * s, 5 * s);
         ctx.fill();
         
         // Rotors
         const rotorSpin = duck.frame * 10;
         ctx.strokeStyle = 'rgba(231, 76, 60, 0.5)';
-        ctx.lineWidth = 2;
-        [[-35, -5], [35, -5], [-35, 5], [35, 5]].forEach(([rx, ry]) => {
+        ctx.lineWidth = 2 * s;
+        [[-35 * s, -5 * s], [35 * s, -5 * s], [-35 * s, 5 * s], [35 * s, 5 * s]].forEach(([rx, ry]) => {
           ctx.beginPath();
-          ctx.moveTo(rx - Math.cos(rotorSpin) * 15, ry - Math.sin(rotorSpin) * 15);
-          ctx.lineTo(rx + Math.cos(rotorSpin) * 15, ry + Math.sin(rotorSpin) * 15);
+          ctx.moveTo(rx - Math.cos(rotorSpin) * 15 * s, ry - Math.sin(rotorSpin) * 15 * s);
+          ctx.lineTo(rx + Math.cos(rotorSpin) * 15 * s, ry + Math.sin(rotorSpin) * 15 * s);
           ctx.stroke();
         });
 
         // Red Lens
         ctx.fillStyle = '#e74c3c';
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * s;
         ctx.shadowColor = '#e74c3c';
         ctx.beginPath();
-        ctx.arc(25, 0, 5, 0, Math.PI * 2);
+        ctx.arc(25 * s, 0, 5 * s, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
         
@@ -465,12 +473,12 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
       // Shadow (relative)
       ctx.fillStyle = 'rgba(0,0,0,0.1)';
       ctx.beginPath();
-      ctx.ellipse(0, duck.height * 1.1, duck.width * 0.4, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, duck.height * 1.1, duck.width * 0.4, 4 * s, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // --- BACK WING ---
       ctx.save();
-      ctx.translate(-10, -5);
+      ctx.translate(-10 * s, -5 * s);
       ctx.rotate(-wingAngle * 0.5);
       ctx.fillStyle = duck.type === DuckType.MALLARD ? '#3d2b1f' : '#2c3e50';
       ctx.globalAlpha = 0.5;
@@ -483,14 +491,14 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
       // --- TAIL ---
       ctx.fillStyle = duck.type === DuckType.MALLARD ? '#1a1a1a' : '#2c3e50';
       ctx.beginPath();
-      ctx.moveTo(-duck.width/2.5, 5);
-      ctx.lineTo(-duck.width * 0.8, -duck.height * 0.2 + Math.sin(duck.frame)*4);
+      ctx.moveTo(-duck.width/2.5, 5 * s);
+      ctx.lineTo(-duck.width * 0.8, -duck.height * 0.2 + Math.sin(duck.frame)*4*s);
       ctx.lineTo(-duck.width/3, -duck.height/4);
       ctx.fill();
 
       // --- BODY ---
       if (duck.type === DuckType.GOLDEN) {
-        ctx.shadowBlur = 30;
+        ctx.shadowBlur = 30 * s;
         ctx.shadowColor = '#f1c40f';
       }
       
@@ -504,14 +512,14 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
       // Chest/Belly highlight
       ctx.fillStyle = duck.type === DuckType.MALLARD ? '#f0f0f0' : 'rgba(255,255,255,0.1)';
       ctx.beginPath();
-      ctx.ellipse(8, 8, duck.width/3.5, duck.height/6, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(8 * s, 8 * s, duck.width/3.5, duck.height/6, 0.2, 0, Math.PI * 2);
       ctx.fill();
       
       ctx.shadowBlur = 0;
 
       // --- FRONT WING ---
       ctx.save();
-      ctx.translate(-5, -5);
+      ctx.translate(-5 * s, -5 * s);
       ctx.rotate(wingAngle);
       ctx.fillStyle = duck.type === DuckType.MALLARD ? '#5d4037' : (duck.type === DuckType.TEAL ? '#3498db' : '#f39c12');
       ctx.beginPath();
@@ -520,11 +528,11 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
       
       // Feather detail
       ctx.strokeStyle = 'rgba(0,0,0,0.15)';
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.5 * s;
       for(let i=0; i<3; i++) {
         ctx.beginPath();
-        ctx.moveTo(5, -10 + i*10);
-        ctx.lineTo(-15, -20 + i*15);
+        ctx.moveTo(5 * s, -10 * s + i * 10 * s);
+        ctx.lineTo(-15 * s, -20 * s + i * 15 * s);
         ctx.stroke();
       }
       ctx.restore();
@@ -538,45 +546,45 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
       ctx.fillStyle = headColor;
       ctx.beginPath();
       ctx.rotate(-0.2);
-      ctx.roundRect(-10, 0, 18, 30, 8);
+      ctx.roundRect(-10 * s, 0, 18 * s, 30 * s, 8 * s);
       ctx.fill();
 
       // White collar for Mallard
       if (duck.type === DuckType.MALLARD) {
         ctx.fillStyle = 'white';
-        ctx.fillRect(-10, 15, 18, 4);
+        ctx.fillRect(-10 * s, 15 * s, 18 * s, 4 * s);
       }
 
       // Head
       ctx.beginPath();
-      ctx.arc(0, -5, duck.height / 3.2, 0, Math.PI * 2);
+      ctx.arc(0, -5 * s, duck.height / 3.2, 0, Math.PI * 2);
       ctx.fill();
 
       // Eye
       ctx.fillStyle = 'black';
       ctx.beginPath();
-      ctx.arc(6, -8, 3, 0, Math.PI * 2);
+      ctx.arc(6 * s, -8 * s, 3 * s, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = 'white';
       ctx.beginPath();
-      ctx.arc(7.5, -9.5, 1, 0, Math.PI * 2);
+      ctx.arc(7.5 * s, -9.5 * s, 1 * s, 0, Math.PI * 2);
       ctx.fill();
 
       // Beak
       ctx.fillStyle = '#f1c40f';
       ctx.beginPath();
-      ctx.moveTo(10, -8);
-      ctx.quadraticCurveTo(30, -10, 30, -5);
-      ctx.quadraticCurveTo(30, 0, 10, -2);
+      ctx.moveTo(10 * s, -8 * s);
+      ctx.quadraticCurveTo(30 * s, -10 * s, 30 * s, -5 * s);
+      ctx.quadraticCurveTo(30 * s, 0, 10 * s, -2 * s);
       ctx.closePath();
       ctx.fill();
       
       // Beak line
       ctx.strokeStyle = 'rgba(0,0,0,0.2)';
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1 * s;
       ctx.beginPath();
-      ctx.moveTo(12, -5);
-      ctx.lineTo(28, -5);
+      ctx.moveTo(12 * s, -5 * s);
+      ctx.lineTo(28 * s, -5 * s);
       ctx.stroke();
       
       ctx.restore();
@@ -595,7 +603,7 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
             Math.pow(mouseRef.current.y - centerY, 2)
         );
         
-        const detectionRange = 200;
+        const detectionRange = 200 * duck.scale;
         if (dist < detectionRange) {
             const alpha = Math.max(0, 1 - dist / detectionRange);
             ctx.save();
@@ -603,7 +611,7 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
             // Connecting line from crosshair to target
             ctx.beginPath();
             ctx.strokeStyle = `rgba(34, 211, 238, ${alpha * 0.2})`;
-            ctx.setLineDash([5, 5]);
+            ctx.setLineDash([5 * duck.scale, 5 * duck.scale]);
             ctx.moveTo(mouseRef.current.x, mouseRef.current.y);
             ctx.lineTo(centerX, centerY);
             ctx.stroke();
@@ -611,46 +619,46 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
 
             ctx.translate(centerX, centerY);
             ctx.strokeStyle = `rgba(34, 211, 238, ${alpha * 0.8})`;
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 1.5 * duck.scale;
             
             // Corner brackets with dynamic sizing and pulse
-            const pulse = Math.sin(Date.now() / 150) * 3;
-            const s = (duck.width / 1.5) + 15 + pulse;
-            const l = 12;
+            const pulse = Math.sin(Date.now() / 150) * 3 * duck.scale;
+            const bracketSize = (duck.width / 1.5) + (15 * duck.scale) + pulse;
+            const l = 12 * duck.scale;
             
             // Draw four corners
             [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
                 ctx.beginPath();
-                ctx.moveTo(sx * (s - l), sy * s);
-                ctx.lineTo(sx * s, sy * s);
-                ctx.lineTo(sx * s, sy * (s - l));
+                ctx.moveTo(sx * (bracketSize - l), sy * bracketSize);
+                ctx.lineTo(sx * bracketSize, sy * bracketSize);
+                ctx.lineTo(sx * bracketSize, sy * (bracketSize - l));
                 ctx.stroke();
             });
             
             // Tagging Info Plate
-            const plateW = 95;
-            const plateH = 35;
+            const plateW = 95 * duck.scale;
+            const plateH = 35 * duck.scale;
             ctx.fillStyle = `rgba(10, 31, 31, ${alpha * 0.7})`;
             ctx.beginPath();
-            ctx.roundRect(s + 5, -s, plateW, plateH, 4);
+            ctx.roundRect(bracketSize + 5 * duck.scale, -bracketSize, plateW, plateH, 4 * duck.scale);
             ctx.fill();
             ctx.strokeStyle = `rgba(34, 211, 238, ${alpha * 0.4})`;
             ctx.stroke();
             
             ctx.fillStyle = `rgba(34, 211, 238, ${alpha})`;
-            ctx.font = 'bold 9px "JetBrains Mono", monospace';
-            ctx.fillText(`${duck.type}`, s + 10, -s + 12);
-            ctx.font = '7px "JetBrains Mono", monospace';
-            ctx.fillText(`ID: ${duck.id.slice(0,6).toUpperCase()}`, s + 10, -s + 20);
-            ctx.fillText(`RANGE: ${Math.round(dist * 0.5)}m`, s + 10, -s + 28);
+            ctx.font = `bold ${Math.round(9 * duck.scale)}px "JetBrains Mono", monospace`;
+            ctx.fillText(`${duck.type}`, bracketSize + 10 * duck.scale, -bracketSize + 12 * duck.scale);
+            ctx.font = `${Math.round(7 * duck.scale)}px "JetBrains Mono", monospace`;
+            ctx.fillText(`ID: ${duck.id.slice(0,6).toUpperCase()}`, bracketSize + 10 * duck.scale, -bracketSize + 20 * duck.scale);
+            ctx.fillText(`RANGE: ${Math.round(dist * 0.5)}m`, bracketSize + 10 * duck.scale, -bracketSize + 28 * duck.scale);
             
             // Scanning progress bar if very close (locking effect)
-            if (dist < 80) {
+            if (dist < 80 * duck.scale) {
                 ctx.fillStyle = 'rgba(34, 211, 238, 0.2)';
-                ctx.fillRect(-s, s + 5, s * 2, 2);
+                ctx.fillRect(-bracketSize, bracketSize + 5 * duck.scale, bracketSize * 2, 2 * duck.scale);
                 ctx.fillStyle = 'rgba(34, 211, 238, 0.8)';
                 const lockProgress = (Math.sin(Date.now() / 100) + 1) / 2;
-                ctx.fillRect(-s, s + 5, s * 2 * lockProgress, 2);
+                ctx.fillRect(-bracketSize, bracketSize + 5 * duck.scale, bracketSize * 2 * lockProgress, 2 * duck.scale);
             }
             
             ctx.restore();
@@ -725,6 +733,21 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
     };
   }, []); // Only start once and stay alive
 
+      const onTouchStart = (e: React.TouchEvent) => {
+    if (isPaused) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const touch = e.touches[0];
+    mouseRef.current = {
+      x: (touch.clientX - rect.left) * scaleX,
+      y: (touch.clientY - rect.top) * scaleY,
+    };
+    handleShoot();
+  };
+
   const onMouseMove = (e: React.MouseEvent) => {
     if (isPaused) return;
     const canvas = canvasRef.current;
@@ -739,51 +762,57 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
   };
 
   return (
-    <div ref={containerRef} className="relative w-full h-full flex flex-col items-center justify-center bg-black cursor-none overflow-hidden">
-      {/* Background Ambience Layer */}
-      <div className="absolute inset-0 bg-[#0A1F1F] opacity-50 z-0 bg-geometric" />
+    <div ref={containerRef} className="relative w-full h-full flex flex-col bg-black cursor-none overflow-hidden">
+      {/* Main Tactical Surface (Filling Remaining Space) */}
+      <div className="relative flex-1 group overflow-hidden bg-black">
+        {/* Background Ambience Layer */}
+        <div className="absolute inset-0 bg-[#0A1F1F] opacity-50 z-0 bg-geometric" />
 
-      {/* HUD Content (Layered over the scene) */}
-      <div className="absolute top-8 left-8 right-8 flex justify-between items-start pointer-events-none z-30">
-        <div className="flex flex-col gap-1">
-          <span className="text-cyan-400 text-[10px] font-bold uppercase tracking-[0.3em] opacity-80">Tactical Score</span>
-          <div className="flex items-baseline gap-3">
-            <span className="text-5xl font-black text-white tracking-tighter italic">{stats.score.toLocaleString()}</span>
-            <span className="text-sm text-white/40 font-light italic uppercase">Pts</span>
+        {/* HUD Content (Layered over the scene) */}
+        <div className="absolute top-4 md:top-8 left-4 md:left-8 right-4 md:right-8 flex justify-between items-start pointer-events-none z-30">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-cyan-400 text-[8px] md:text-[10px] font-bold uppercase tracking-[0.3em] opacity-80">Tactical Score</span>
+            <div className="flex items-baseline gap-2 md:gap-3">
+              <span className="text-3xl md:text-5xl font-black text-white tracking-tighter italic">{stats.score.toLocaleString()}</span>
+              <span className="text-[10px] md:text-sm text-white/40 font-light italic uppercase">Pts</span>
+            </div>
+          </div>
+          
+          <div className="hud-panel px-4 md:px-8 py-2 md:py-3 rounded-xl flex flex-col items-center shadow-2xl bg-white/5 border border-white/10 backdrop-blur-md min-w-[70px] md:min-w-[120px] [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:px-4">
+            <span className="text-[7px] md:text-[9px] text-white/40 uppercase tracking-[0.4em] font-semibold mb-0.5 md:mb-1">Level</span>
+            <span className="text-xl md:text-3xl text-cyan-400 font-black tracking-tight uppercase italic [@media(max-height:500px)]:text-lg"> {stats.level.toString().padStart(2, '0')}</span>
+          </div>
+
+          <div className="flex flex-col items-end gap-1 text-right [@media(max-height:500px)]:scale-90 origin-right">
+            <div className="flex items-center gap-2 md:gap-4 mb-1 md:mb-2 pointer-events-auto">
+              <button 
+                onClick={() => setIsPaused(!isPaused)}
+                className="px-2 py-0.5 md:px-3 md:py-1 bg-white/5 border border-white/10 rounded font-bold text-[7px] md:text-[9px] uppercase tracking-widest text-cyan-400 hover:bg-cyan-400/20 transition-colors"
+              >
+                {isPaused ? 'Resume' : 'Pause'}
+              </button>
+              <button 
+                onClick={reload}
+                className="sm:hidden px-2 py-0.5 bg-white/5 border border-white/10 rounded font-bold text-[7px] uppercase tracking-widest text-yellow-500 hover:bg-yellow-500/20 transition-colors"
+              >
+                Reload
+              </button>
+              <button 
+                onClick={restartGame}
+                className="px-2 py-0.5 md:px-3 md:py-1 bg-white/5 border border-white/10 rounded font-bold text-[7px] md:text-[9px] uppercase tracking-widest text-red-400 hover:bg-red-400/20 transition-colors"
+              >
+                Restart
+              </button>
+            </div>
+            <span className="text-red-500 text-[8px] md:text-[10px] font-bold uppercase tracking-[0.3em] opacity-80">Round {stats.round}</span>
+            <div className="flex items-center gap-1.5 md:gap-2">
+              <div className="w-1 md:w-1.5 h-1 md:h-1.5 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_#22c55e]"></div>
+              <span className="text-sm md:text-xl font-bold text-white/90 tracking-tight uppercase italic leading-none">Scanning</span>
+            </div>
           </div>
         </div>
-        
-        <div className="hud-panel px-8 py-3 rounded-xl flex flex-col items-center shadow-2xl bg-white/5 border border-white/10 backdrop-blur-md min-w-[120px]">
-          <span className="text-[9px] text-white/40 uppercase tracking-[0.4em] font-semibold mb-1">Level</span>
-          <span className="text-3xl text-cyan-400 font-black tracking-tight uppercase italic">{stats.level.toString().padStart(2, '0')}</span>
-        </div>
 
-        <div className="flex flex-col items-end gap-1 text-right">
-          <div className="flex items-center gap-4 mb-2 pointer-events-auto">
-            <button 
-              onClick={() => setIsPaused(!isPaused)}
-              className="px-3 py-1 bg-white/5 border border-white/10 rounded font-bold text-[9px] uppercase tracking-widest text-cyan-400 hover:bg-cyan-400/20 transition-colors"
-            >
-              {isPaused ? 'Resume' : 'Pause'}
-            </button>
-            <button 
-              onClick={restartGame}
-              className="px-3 py-1 bg-white/5 border border-white/10 rounded font-bold text-[9px] uppercase tracking-widest text-red-400 hover:bg-red-400/20 transition-colors"
-            >
-              Restart
-            </button>
-          </div>
-          <span className="text-red-500 text-[10px] font-bold uppercase tracking-[0.3em] opacity-80">Round {stats.round}</span>
-          <div className="flex items-center gap-2">
-            <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_#22c55e]"></div>
-            <span className="text-xl font-bold text-white/90 tracking-tight uppercase italic leading-none">Scanning</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Tactical Surface (Filling Screen) */}
-      <div className="relative group overflow-hidden w-full h-full bg-black">
-        {/* Background Scene (Geometric Balance style) */}
+        {/* Background Scene */}
         <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#1C3D5A] via-[#2D5A27] to-[#142D14]">
             {/* Mountains - Still/Deep Parallax */}
             <div 
@@ -836,25 +865,26 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
                 height={dimensions.height}
                 onMouseMove={onMouseMove}
                 onMouseDown={handleShoot}
-                className="w-full h-full object-cover"
+                onTouchStart={onTouchStart}
+                className="w-full h-full object-cover touch-none"
             />
         </div>
 
         {/* Pause Overlay */}
         {isPaused && (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-            <div className="flex flex-col items-center">
-              <span className="text-cyan-400 text-6xl font-black italic tracking-tighter mb-4 animate-pulse">PAUSED</span>
-              <div className="flex gap-4">
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+            <div className="flex flex-col items-center max-w-full [@media(max-height:500px)]:scale-75">
+              <span className="text-4xl sm:text-6xl font-black italic tracking-tighter mb-4 sm:mb-8 animate-pulse text-cyan-400">PAUSED</span>
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto">
                 <button 
                   onClick={() => setIsPaused(false)}
-                  className="px-8 py-3 bg-cyan-500 text-black font-black uppercase tracking-widest hover:bg-cyan-400 transition-colors rounded"
+                  className="px-6 sm:px-8 py-3 bg-cyan-500 text-black font-black uppercase tracking-widest hover:bg-cyan-400 transition-colors rounded text-xs sm:text-sm"
                 >
                   Return to Combat
                 </button>
                 <button 
                   onClick={restartGame}
-                  className="px-8 py-3 bg-white/10 text-white border border-white/20 font-black uppercase tracking-widest hover:bg-white/20 transition-colors rounded"
+                  className="px-6 sm:px-8 py-3 bg-white/10 text-white border border-white/20 font-black uppercase tracking-widest hover:bg-white/20 transition-colors rounded text-xs sm:text-sm"
                 >
                   Reset Op
                 </button>
@@ -869,10 +899,10 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
 
         {/* Slow Mo Indicator */}
         {stats.slowMoActive && (
-          <div className="absolute top-32 left-1/2 -translate-x-1/2 z-40 bg-cyan-500/20 backdrop-blur-md border border-cyan-400/50 px-6 py-2 rounded-full flex items-center gap-3 animate-pulse">
-            <Zap className="text-cyan-400 fill-cyan-400" size={16} />
-            <span className="text-cyan-400 font-black italic tracking-widest text-xs uppercase">Tactical Overclock Active</span>
-            <div className="h-1 w-24 bg-white/10 rounded-full overflow-hidden">
+          <div className="absolute top-24 sm:top-32 left-1/2 -translate-x-1/2 z-40 bg-cyan-500/20 backdrop-blur-md border border-cyan-400/50 px-4 sm:px-6 py-2 rounded-full flex items-center gap-2 sm:gap-3 animate-pulse">
+            <Zap className="text-cyan-400 fill-cyan-400 w-3 h-3 sm:w-4 sm:h-4" />
+            <span className="text-cyan-400 font-black italic tracking-widest text-[8px] sm:text-xs uppercase whitespace-nowrap">Tactical Overclock</span>
+            <div className="h-1 w-16 sm:w-24 bg-white/10 rounded-full overflow-hidden shrink-0">
               <div 
                 className="h-full bg-cyan-400" 
                 style={{ width: `${(stats.slowMoTime / 5000) * 100}%` }}
@@ -887,88 +917,95 @@ export const Game: React.FC<GameProps> = ({ onGameOver }) => {
                 key={combo}
                 initial={{ scale: 0.5, opacity: 0, y: 20 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none flex flex-col items-center"
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none flex flex-col items-center w-full"
             >
-                <div className="flex items-center gap-4">
-                    <div className="h-[2px] w-12 bg-gradient-to-r from-transparent to-cyan-400"></div>
-                    <span className="text-8xl font-black text-cyan-400 italic tracking-tighter drop-shadow-[0_0_20px_rgba(34,211,238,0.8)]">
+                <div className="flex items-center gap-2 sm:gap-4 justify-center">
+                    <div className="h-[1px] sm:h-[2px] w-8 sm:w-12 bg-gradient-to-r from-transparent to-cyan-400"></div>
+                    <span className="text-6xl sm:text-8xl font-black text-cyan-400 italic tracking-tighter drop-shadow-[0_0_20px_rgba(34,211,238,0.8)]">
                         {combo}x
                     </span>
-                    <div className="h-[2px] w-12 bg-gradient-to-l from-transparent to-cyan-400"></div>
+                    <div className="h-[1px] sm:h-[2px] w-8 sm:w-12 bg-gradient-to-l from-transparent to-cyan-400"></div>
                 </div>
-                <span className="text-cyan-400/60 font-black tracking-[0.5em] uppercase text-xs -mt-2 italic">Precision Streak</span>
+                <span className="text-cyan-400/60 font-black tracking-[0.3em] sm:tracking-[0.5em] uppercase text-[8px] sm:text-xs -mt-1 sm:-mt-2 italic">Precision Streak</span>
             </motion.div>
         )}
 
-        <div className="absolute bottom-8 left-8 right-8 flex justify-between items-end pointer-events-none z-30">
-          <div className="flex gap-6 items-end">
-            <div className="flex gap-2">
-              {[...Array(stats.maxAmmo)].map((_, i) => (
-                <div
-                  key={i}
-                  className={`w-2.5 h-8 rounded-full transition-all duration-300 ${
-                    i < stats.ammo 
-                      ? 'bg-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.6)]' 
-                      : 'bg-white/5 h-4 opacity-20'
-                  }`}
-                />
-              ))}
-            </div>
-            <div className="flex flex-col mb-1">
-                <span className="text-[9px] text-white/30 font-bold uppercase tracking-widest">Ammunition</span>
-                <span className="text-xl text-white font-black tracking-tight">{stats.ammo} Shells</span>
-                {isReloading && (
-                    <div className="text-[10px] text-cyan-400 font-bold uppercase animate-pulse">Reloading...</div>
-                )}
-            </div>
-          </div>
-
-          <div className="flex flex-col items-center gap-2">
-            <div className="flex gap-1">
-              {[...Array(10)].map((_, i) => (
-                <div
-                  key={i}
-                  className={`w-3.5 h-3.5 rounded-sm transition-all border border-white/5 ${
-                    i < stats.ducksMissed ? 'bg-red-500/80 shadow-[0_0_12px_#ef4444]' : 'bg-white/5'
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="text-[9px] text-white/30 font-medium uppercase tracking-[0.4em]">Damage Threshold</span>
-          </div>
-
-          <div className="flex flex-col items-end gap-1 text-right">
-             <div className="flex items-center gap-2 mb-1">
-                <span className="text-[9px] text-white/40 uppercase tracking-widest font-black">Stability Index</span>
-             </div>
-             <div className="h-1.5 w-48 bg-white/5 rounded-full overflow-hidden border border-white/5 p-[1px]">
-                <motion.div 
-                    initial={{ width: '100%' }}
-                    animate={{ width: `${Math.max(0, 100 - (stats.ducksMissed * 10))}%` }}
-                    className="h-full bg-gradient-to-r from-cyan-600 to-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.5)] rounded-full"
-                />
-             </div>
-          </div>
+        <div className="absolute bottom-4 md:bottom-8 left-4 md:left-8 right-4 md:right-8 flex flex-col md:flex-row justify-between items-center md:items-end pointer-events-none z-30 gap-4 md:gap-0">
+          {/* Dashboard elements moved to consolidated footer */}
         </div>
       </div>
 
-      {/* Instructions */}
-      <div className="mt-8 flex gap-12 items-center opacity-40 text-[10px] font-bold uppercase tracking-[0.4em]">
-        <div className="flex items-center gap-3">
+      <div className="py-2 md:py-5 flex flex-wrap gap-4 md:gap-16 items-center justify-center text-[7px] md:text-[10px] font-bold uppercase tracking-[0.4em] px-4 shrink-0 bg-black/80 border-t border-white/10 backdrop-blur-xl [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:gap-4">
+        {/* AMMUNITION SYSTEM */}
+        <button 
+          onClick={reload}
+          className="flex gap-2 md:gap-5 items-center border-r border-white/10 pr-4 md:pr-12 pointer-events-auto group touch-none"
+        >
+          <div className="flex gap-0.5 md:gap-1">
+            {[...Array(stats.maxAmmo)].map((_, i) => (
+              <div
+                key={i}
+                className={`w-0.5 md:w-1.5 h-3 md:h-6 rounded-full transition-all duration-300 ${
+                  i < stats.ammo 
+                    ? 'bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.6)]' 
+                    : 'bg-white/5 opacity-10'
+                } group-active:scale-110`}
+              />
+            ))}
+          </div>
+          <div className="flex flex-col items-start leading-none">
+              <span className="text-[5px] md:text-[8px] text-white/30 font-black tracking-widest">
+                {isReloading ? 'REFILLING' : stats.ammo === 0 ? 'RELOAD REQ' : 'AMMO'}
+              </span>
+              <span className="text-[9px] md:text-sm text-white font-black tracking-tighter">{stats.ammo} S</span>
+          </div>
+        </button>
+
+        {/* THRESHOLD STATUS (Health) */}
+        <div className="flex flex-col items-center gap-1 border-r border-white/10 pr-4 md:pr-12">
+          <div className="flex gap-0.5 sm:gap-1">
+            {[...Array(10)].map((_, i) => (
+              <div
+                key={i}
+                className={`w-1.5 h-1.5 sm:w-3 sm:h-3 rounded-sm transition-all border border-white/5 ${
+                  i < stats.ducksMissed ? 'bg-red-500 shadow-[0_0_10px_#ef4444]' : 'bg-white/10'
+                }`}
+              />
+            ))}
+          </div>
+          <span className="text-[5px] md:text-[8px] text-white/40 font-black tracking-widest uppercase leading-none">Threshold</span>
+        </div>
+
+        {/* STABILITY INDEX */}
+        <div className="flex flex-col items-end gap-1 border-r border-white/10 pr-4 md:pr-12 sm:border-none">
+           <div className="flex items-center gap-2 leading-none">
+              <span className="text-[5px] md:text-[8px] text-white/40 uppercase tracking-widest font-black">Stability</span>
+           </div>
+           <div className="h-1 md:h-1.5 w-16 sm:w-28 md:w-32 bg-white/5 rounded-full overflow-hidden border border-white/5 p-[1px]">
+              <motion.div 
+                  initial={{ width: '100%' }}
+                  animate={{ width: `${Math.max(0, 100 - (stats.ducksMissed * 10))}%` }}
+                  className="h-full bg-gradient-to-r from-cyan-600 to-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.5)] rounded-full"
+              />
+           </div>
+        </div>
+
+        <div className="hidden sm:flex items-center gap-3 opacity-40">
           <div className="w-8 h-8 rounded-lg flex items-center justify-center border border-white/20 bg-white/5">M1</div>
           <span>Engage</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="hidden sm:flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg flex items-center justify-center border border-white/20 bg-white/5">R</div>
           <span>Refill</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="hidden sm:flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg flex items-center justify-center border border-white/20 bg-white/5">ESC</div>
           <span>Pause</span>
         </div>
-        <div className="flex items-center gap-3 text-cyan-400">
+        <div className="flex items-center gap-2 md:gap-3 text-cyan-400">
             <AlertCircle size={12} />
-            <span>Modern Tactical HUD v2.04</span>
+            <span className="sm:hidden">Tap to Shoot & Reload</span>
+            <span className="hidden sm:inline">Modern Tactical HUD v2.04</span>
         </div>
       </div>
     </div>

@@ -1,5 +1,3 @@
-<img width="1474" height="904" alt="{DDA96D6F-0853-425F-A9C0-3B6ECA381C49}" src="https://github.com/user-attachments/assets/b7e216d7-ed5c-4d3e-971d-0deeef060cff" />
-
 # Tactical Duck Hunt: Modern Warfare
 
 Game tembak-tembakan bebek klasik yang dikemas ulang dengan tema militer modern yang keren. Game ini menggunakan teknologi web terbaru untuk memberikan pengalaman bermain yang mulus dan responsif.
@@ -15,13 +13,12 @@ Game tembak-tembakan bebek klasik yang dikemas ulang dengan tema militer modern 
 
 ## 🎮 Cara Bermain
 
-| Fungsi | Tombol / Aksi |
-| :--- | :--- |
-| **Membidik** | Gerakkan Mouse |
-| **Menembak** | Klik Kiri atau Spasi |
-| **Isi Peluru** | Tombol **R** |
-| **Jeda (Pause)** | Tombol **ESC** atau **P** |
-| **Mulai Ulang** | Gunakan tombol **Restart** di menu pause |
+| Action | Control (Desktop) | Control (Mobile) |
+| :--- | :--- | :--- |
+| **Membidik & Menembak** | Mouse & Klik Kiri / Space | Ketuk pada Bebek |
+| **Isi Peluru (Reload)** | Tombol **R** | Ketuk Indikator Peluru / Tombol HUD |
+| **Jeda (Pause)** | Tombol **ESC** atau **P** | Tombol **Pause** di HUD |
+| **Mulai Ulang** | Menu HUD | Tombol **Restart** di HUD |
 
 ## 🛠️ Cara Instalasi (Untuk Developer)
 
@@ -57,7 +54,7 @@ Pastikan Anda sudah menginstal:
 
 ## 📜 Lisensi
 
-Game ini menggunakan lisensi **MIT**. Anda bebas menggunakan, memodifikasi, dan membagikan game ini secara gratis.
+Game ini menggunakan lisensi **MIT**. Anda bebas menggunakan, memodifikasi, dan membagikan game ini secara gratis. Lihat file `LICENSE` untuk keterangan lebih lengkap.
 
 ---
-*Status: Siap Tempur. Selamat berburu!* 🦆🔫
+*Status: Siap Tempur. Selamat berburu!*
